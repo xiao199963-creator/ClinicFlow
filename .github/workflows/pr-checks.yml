@@ -162,3 +162,70 @@ jobs:
             ${{ runner.temp }}/images/*-exit-code.txt
           if-no-files-found: error
           retention-days: 7
+
+  plan:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.id == github.event.repository.owner.id &&
+      github.actor_id == github.repository_owner_id &&
+      github.triggering_actor == github.actor
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      dev: ${{ steps.plans.outputs.dev }}
+      staging: ${{ steps.plans.outputs.staging }}
+      prod: ${{ steps.plans.outputs.prod }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.16.1
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        with:
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-session-name: pr-plan-${{ github.run_id }}
+          mask-aws-account-id: true
+      - name: Plan all environments
+        id: plans
+        env:
+          TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          TFVARS_DEV: ${{ secrets.TFVARS_DEV }}
+          TFVARS_STAGING: ${{ secrets.TFVARS_STAGING }}
+          TFVARS_PROD: ${{ secrets.TFVARS_PROD }}
+        run: bash scripts/pr-plan.sh
+
+  plan-comment:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on the PR with counts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEV: ${{ needs.plan.outputs.dev }}
+          STAGING: ${{ needs.plan.outputs.staging }}
+          PROD: ${{ needs.plan.outputs.prod }}
+        run: |
+          {
+            printf '### Terraform plan (%s)\n\nStored state only. Cloud drift is not checked.\n\n' "${HEAD_SHA:0:7}"
+            echo '| Environment | Add | Change | Destroy | Status |'
+            echo '| --- | ---: | ---: | ---: | --- |'
+            for env in dev staging prod; do
+              key=${env^^}
+              if [[ ${!key} =~ ^([0-9]+):([0-9]+):([0-9]+)$ ]]; then
+                printf '| %s | %s | %s | %s | OK |\n' "$env" "${BASH_REMATCH[@]:1}"
+              else
+                printf '| %s | — | — | — | Failed |\n' "$env"
+              fi
+            done
+          } | gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file -
