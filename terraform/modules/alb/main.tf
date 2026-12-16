@@ -100,10 +100,16 @@ resource "aws_lb_listener" "public_https" {
     target_group_arn = aws_lb_target_group.main["web"].arn
   }
 }
-resource "aws_lb_listener" "internal_http" {
+moved {
+  from = aws_lb_listener.internal_http
+  to   = aws_lb_listener.internal_https
+}
+resource "aws_lb_listener" "internal_https" {
   load_balancer_arn = aws_lb.main["api"].arn
   port              = 80
-  protocol          = "HTTP"
+  protocol          = "HTTPS"
+  certificate_arn   = var.internal_certificate_arn
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.main["api"].arn

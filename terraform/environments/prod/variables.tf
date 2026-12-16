@@ -49,6 +49,14 @@ variable "certificate_arn" {
     error_message = "Provide a real ACM certificate ARN in the target region and account."
   }
 }
+variable "internal_certificate_arn" {
+  type        = string
+  description = "Issued ACM certificate for the internal ALB. May match certificate_arn if it covers internal_tls_name."
+}
+variable "internal_tls_name" {
+  type        = string
+  description = "Hostname covered by the internal ALB certificate for Nginx SNI and verification."
+}
 variable "domain_name" {
   type        = string
   default     = null
