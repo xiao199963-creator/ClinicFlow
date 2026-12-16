@@ -44,6 +44,11 @@ http {
         location = /healthz { return 200 "ok\n"; }
         location /api/ {
             set $api_origin "${API_URL}";
+            proxy_ssl_server_name on;
+            proxy_ssl_name "${API_TLS_NAME}";
+            proxy_ssl_verify on;
+            proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+            proxy_ssl_verify_depth 3;
             proxy_pass $api_origin$uri$is_args$args;
         }
         location / { try_files $uri /index.html; }

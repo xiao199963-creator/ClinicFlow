@@ -75,6 +75,7 @@ module "alb" {
   private_subnet_ids         = values(module.vpc.private_api_subnet_ids)
   security_group_ids         = module.security_groups.ids
   certificate_arn            = var.certificate_arn
+  internal_certificate_arn   = var.internal_certificate_arn
   deletion_protection        = var.deletion_protection
   web_port                   = var.web_port
   api_port                   = var.api_port
@@ -92,6 +93,7 @@ module "compute" {
   task_role_arns             = module.iam.task_role_arns
   images                     = local.images
   internal_alb_dns_name      = module.alb.internal_dns_name
+  internal_tls_name          = var.internal_tls_name
   master_secret_arn          = module.rds.master_secret_arn
   database_endpoint          = module.rds.endpoint
   log_kms_key_arn            = module.secrets.log_kms_key_arn

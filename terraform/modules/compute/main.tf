@@ -2,7 +2,11 @@ locals {
   prefix = "clinicflow-${var.environment}"
   ports  = { web = var.web_port, api = var.api_port }
   environment = {
-    web = { APP_ENV = var.environment, API_URL = "http://${var.internal_alb_dns_name}" }
+    web = {
+      APP_ENV      = var.environment
+      API_URL      = "https://${var.internal_alb_dns_name}:80"
+      API_TLS_NAME = var.internal_tls_name
+    }
     api = {
       APP_ENV      = var.environment
       AWS_REGION   = var.aws_region

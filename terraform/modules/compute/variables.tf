@@ -7,6 +7,13 @@ variable "execution_role_arns" { type = map(string) }
 variable "task_role_arns" { type = map(string) }
 variable "images" { type = map(string) }
 variable "internal_alb_dns_name" { type = string }
+variable "internal_tls_name" {
+  type = string
+  validation {
+    condition     = can(regex("^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$", var.internal_tls_name))
+    error_message = "Provide a concrete certificate hostname without a wildcard, scheme or port."
+  }
+}
 variable "database_endpoint" { type = string }
 variable "log_kms_key_arn" { type = string }
 variable "desired_count" {
