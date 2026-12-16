@@ -17,6 +17,14 @@ variable "github_repository" {
     error_message = "Use owner/repo without URL or wildcards."
   }
 }
+variable "state_bucket_name" {
+  type        = string
+  description = "state_bucket_name output from bootstrap/state."
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.state_bucket_name))
+    error_message = "Provide the existing S3 state bucket name."
+  }
+}
 variable "budget_name" {
   type    = string
   default = "clinicflow-budget"
